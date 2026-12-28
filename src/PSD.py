@@ -1,5 +1,6 @@
 import numpy as np
 import matplotlib.pyplot as plt
+import matplotlib.patheffects as pe
 
 
 def weighted_percentiles(values: np.ndarray, weights: np.ndarray, percentiles=(10, 50, 90)) -> np.ndarray:
@@ -40,14 +41,24 @@ def compute_psd_metrics(diameters: np.ndarray, weighting: str = "number") -> dic
 
 
 def plot_psd_figure(diameters: np.ndarray, metrics: dict, unit: str = "µm", weighting: str = "number"):
-    """Generate a publication-style dual-axis PSD histogram + cumulative undersize curve."""
+    """Generate a high-contrast publication-style dual-axis PSD histogram + cumulative curve."""
     d = np.sort(np.asarray(diameters, dtype=float))
+    d = d[np.isfinite(d) & (d > 0)]
     weights = (d ** 3) if weighting == "volume" else np.ones_like(d)
     weights_pct = 100.0 * weights / np.sum(weights)
     cum_pct = np.cumsum(weights_pct)
 
+    # Color palette: black, dark charcoal gray, subtle grid gray, dark crimson pointers
+    bar_color = "#3A3A3A"      # Dark charcoal gray
+    curve_color = "#0D0D0D"    # Deep black
+    text_color = "#111111"     # Near-black text
+    grid_color = "#CFCFCF"     # Subtle neutral gray
+    pointer_color = "#8B0000"  # Dark red
+
     plt.rcParams["font.family"] = "serif"
-    fig, ax1 = plt.subplots(figsize=(8.5, 4.8), dpi=150)
+    fig, ax1 = plt.subplots(figsize=(8.5, 4.8), dpi=150, facecolor="white")
+    ax1.set_facecolor("white")
+    ax1.set_axisbelow(True)
 
     # Frequency histogram (left axis)
     bins = max(8, min(30, int(np.sqrt(len(d)) * 1.5)))
@@ -55,41 +66,68 @@ def plot_psd_figure(diameters: np.ndarray, metrics: dict, unit: str = "µm", wei
         d,
         bins=bins,
         weights=weights_pct,
-        color="#1B365D",       # Navy
-        alpha=0.78,
-        edgecolor="white",
-        linewidth=0.8,
+        color=bar_color,
+        alpha=0.85,
+        edgecolor="#FFFFFF",
+        linewidth=0.9,
         label=f"{weighting.title()}-Weighted Frequency (%)",
     )
-    ax1.set_xlabel(f"Equivalent Particle Diameter ({unit})", fontsize=11, fontweight="bold")
-    ax1.set_ylabel(f"{weighting.title()} Frequency (%)", color="#1B365D", fontsize=11, fontweight="bold")
-    ax1.tick_params(axis="y", labelcolor="#1B365D")
-    ax1.grid(axis="y", linestyle="--", alpha=0.35)
+    ax1.set_xlabel(f"Equivalent Particle Diameter ({unit})", color=text_color, fontsize=11, fontweight="bold")
+    ax1.set_ylabel(f"{weighting.title()} Frequency (%)", color=bar_color, fontsize=11, fontweight="bold")
+    ax1.tick_params(axis="x", colors=text_color)
+    ax1.tick_params(axis="y", colors=bar_color)
+    ax1.grid(axis="y", color=grid_color, linestyle="--", linewidth=0.8, alpha=0.7)
 
     # Cumulative undersize curve (right axis)
     ax2 = ax1.twinx()
-    ax2.plot(d, cum_pct, color="#008080", linewidth=2.2, label="Cumulative Undersize (%)")
-    ax2.set_ylabel("Cumulative Undersize (%)", color="#008080", fontsize=11, fontweight="bold")
+    ax2.plot(
+        d,
+        cum_pct,
+        color=curve_color,
+        linewidth=2.4,
+        path_effects=[pe.Stroke(linewidth=4.0, foreground="white"), pe.Normal()],
+        label="Cumulative Undersize (%)",
+        zorder=4,
+    )
+    ax2.set_ylabel("Cumulative Undersize (%)", color=curve_color, fontsize=11, fontweight="bold")
     ax2.set_ylim(0, 105)
-    ax2.tick_params(axis="y", labelcolor="#008080")
+    ax2.tick_params(axis="y", colors=curve_color)
 
-    # D10 / D50 / D90 reference markers
+    # Clean spines
+    for ax in (ax1, ax2):
+        ax.spines["top"].set_visible(False)
+        for side in ("bottom", "left", "right"):
+            ax.spines[side].set_color("#333333")
+            ax.spines[side].set_linewidth(0.9)
+
+    # D10 / D50 / D90 dark-red reference markers
     for pct, key in [(10, "d10"), (50, "d50"), (90, "d90")]:
         val = metrics[key]
-        ax2.axvline(val, color="#CC5500", linestyle=":", linewidth=1.3, alpha=0.85)
-        ax2.scatter([val], [pct], color="#CC5500", zorder=5, s=36)
+        ax2.axvline(val, color=pointer_color, linestyle="--", linewidth=1.3, alpha=0.85, zorder=3)
+        ax2.scatter(
+            [val],
+            [pct],
+            color=pointer_color,
+            edgecolor="white",
+            linewidth=0.9,
+            s=46,
+            zorder=6,
+        )
         ax2.annotate(
-            f"{key.upper()}={val:.2f}",
+            f"{key.upper()} = {val:.2f}",
             xy=(val, pct),
-            xytext=(6, -12 if pct == 90 else 6),
+            xytext=(7, -14 if pct == 90 else 7),
             textcoords="offset points",
-            fontsize=8.5,
+            fontsize=8.8,
             fontweight="bold",
-            color="#CC5500",
+            color=pointer_color,
+            bbox=dict(boxstyle="round,pad=0.18", facecolor="white", edgecolor="none", alpha=0.85),
+            zorder=7,
         )
 
     ax1.set_title(
         f"Particle Size Distribution ({weighting.title()}-Weighted, n = {metrics['count']})",
+        color=text_color,
         fontsize=12.5,
         fontweight="bold",
         pad=12,

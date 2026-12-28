@@ -32,15 +32,15 @@ def apply_calibration(
         out = out[out[id_col] != exclude_ref_id].reset_index(drop=True)
 
     if unit_per_pixel is None or unit == "px":
-        out["diameter"] = out["Eq Diameter (px)"]
-        out["area"] = out["Area (px²)"]
-        out["width"] = out["Width (px)"]
-        out["height"] = out["Height (px)"]
+        out["Diameter"] = out["Eq Diameter (px)"]
+        out["Area"] = out["Area (px²)"]
+        out["Width"] = out["Width (px)"]
+        out["Height"] = out["Height (px)"]
         return out
 
     s = float(unit_per_pixel)
-    out["diameter"] = out["Eq Diameter (px)"] * s
-    out["area"] = out["Area (px²)"] * (s ** 2)
-    out["width"] = out["Width (px)"] * s
-    out["height"] = out["Height (px)"] * s
+    out["Diameter"] = out["Eq Diameter (px)"] * s
+    out["Area"] = out["Area (px²)"] * (s ** 2)
+    out["Width"] = out["Width (px)"] * s
+    out["Height"] = out["Height (px)"] * s
     return out

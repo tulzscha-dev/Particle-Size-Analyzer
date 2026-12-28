@@ -1,7 +1,10 @@
 .venv
 *.pt
 *.jpg
-*.png
 __pycache__
 *.pyc
 Thumbs.db
+data/
+runs/
+weights/
+*.pt

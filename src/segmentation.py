@@ -41,7 +41,7 @@ def cvseg(img, dist_ratio, light_bg=True, exclude_edges=True):
     cs, hier = cv.findContours(opening, cv.RETR_CCOMP, cv.CHAIN_APPROX_SIMPLE)
     if hier is not None:
         for c, h in zip(cs, hier[0]):
-            if h[3] != -1 and cv.contourArea(c) < 500:  # fill small holes only
+            if h[3] != -1 and cv.contourArea(c) < 30:  # fill small holes only
                 cv.drawContours(opening, [c], -1, 255, -1)
     # sure background area
     sure_bg = cv.dilate(opening,kernel,iterations=3)
