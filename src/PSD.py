@@ -46,7 +46,15 @@ def plot_psd_figure(diameters: np.ndarray, metrics: dict, unit: str = "µm", wei
     d = d[np.isfinite(d) & (d > 0)]
     weights = (d ** 3) if weighting == "volume" else np.ones_like(d)
     weights_pct = 100.0 * weights / np.sum(weights)
-    cum_pct = np.cumsum(weights_pct)
+
+    # Curve points: placed the same way compute_psd_metrics() finds D10/D50/D90,
+    # so the red dots always sit on the curve
+    if weighting == "volume":
+        points_pct = np.cumsum(weights_pct) - 0.5 * weights_pct
+    else:
+        points_pct = np.linspace(0, 100, len(d))
+    curve_x = np.concatenate([d[:1], d, d[-1:]])          # start the curve at 0%
+    curve_y = np.concatenate([[0], points_pct, [100]])    # and end it at 100%
 
     # Color palette: black, dark charcoal gray, subtle grid gray, dark crimson pointers
     bar_color = "#3A3A3A"      # Dark charcoal gray
@@ -81,8 +89,8 @@ def plot_psd_figure(diameters: np.ndarray, metrics: dict, unit: str = "µm", wei
     # Cumulative undersize curve (right axis)
     ax2 = ax1.twinx()
     ax2.plot(
-        d,
-        cum_pct,
+        curve_x,
+        curve_y,
         color=curve_color,
         linewidth=2.4,
         path_effects=[pe.Stroke(linewidth=4.0, foreground="white"), pe.Normal()],
