@@ -1,46 +1,53 @@
 import pandas as pd
-import numpy as np
 
 
 def compute_scale_from_reference(
     df: pd.DataFrame,
-    ref_object_id: int,
-    known_diameter: float,
+    ref_id: int,
+    known_size: float,
     id_col: str = "ID",
     diam_col: str = "Eq Diameter (px)",
 ) -> float:
-    """Return unit_per_pixel from a known reference object's measured pixel diameter."""
-    row = df.loc[df[id_col] == ref_object_id]
-    if row.empty:
-        raise ValueError(f"Reference object ID {ref_object_id} not found.")
-    ref_px = float(row[diam_col].iloc[0])
+    """Compute physical units per pixel using a detected reference object's diameter."""
+    ref_rows = df.loc[df[id_col] == ref_id, diam_col]
+    if ref_rows.empty:
+        raise ValueError(f"Reference object ID {ref_id} not found.")
+    ref_px = float(ref_rows.iloc[0])
     if ref_px <= 0:
-        raise ValueError("Reference object pixel diameter must be positive.")
-    return known_diameter / ref_px
+        raise ValueError("Reference object diameter must be positive.")
+    return float(known_size) / ref_px
 
 
 def apply_calibration(
     df: pd.DataFrame,
-    unit_per_pixel: float | None,
+    unit_per_px: float | None,
     unit: str = "px",
     exclude_ref_id: int | None = None,
-    id_col: str = "ID",
 ) -> pd.DataFrame:
-    """Convert pixel metrics into real physical units and optionally drop the reference object."""
+    """Return a clean measurement table with unit-labeled calibrated columns (no duplicate Area/Diameter)."""
     out = df.copy()
-    if exclude_ref_id is not None and id_col in out.columns:
-        out = out[out[id_col] != exclude_ref_id].reset_index(drop=True)
 
-    if unit_per_pixel is None or unit == "px":
-        out["Diameter"] = out["Eq Diameter (px)"]
-        out["Area"] = out["Area (px²)"]
-        out["Width"] = out["Width (px)"]
-        out["Height"] = out["Height (px)"]
+    if exclude_ref_id is not None and "ID" in out.columns:
+        out = out[out["ID"] != exclude_ref_id].copy()
+
+    if out.empty:
         return out
 
-    s = float(unit_per_pixel)
-    out["Diameter"] = out["Eq Diameter (px)"] * s
-    out["Area"] = out["Area (px²)"] * (s ** 2)
-    out["Width"] = out["Width (px)"] * s
-    out["Height"] = out["Height (px)"] * s
-    return out
+    if unit_per_px is None or unit == "px":
+        return out.reset_index(drop=True)
+
+    scale = float(unit_per_px)
+    area_col = f"Area ({unit}²)"
+    diam_col = f"Eq Diameter ({unit})"
+    width_col = f"Width ({unit})"
+    height_col = f"Height ({unit})"
+
+    out[area_col] = (out["Area (px²)"] * (scale ** 2)).round(3)
+    out[diam_col] = (out["Eq Diameter (px)"] * scale).round(3)
+    out[width_col] = (out["Width (px)"] * scale).round(3)
+    out[height_col] = (out["Height (px)"] * scale).round(3)
+
+    # Keep clean calibrated columns (drop raw pixel duplicates so the CSV isn't cluttered)
+    keep_cols = [c for c in ["ID", "Class", "Confidence"] if c in out.columns]
+    keep_cols += [area_col, diam_col, width_col, height_col, "Aspect Ratio"]
+    return out[keep_cols].reset_index(drop=True)
