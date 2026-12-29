@@ -4,7 +4,7 @@ A Streamlit app that finds particles in an image, measures them and shows their 
 
 It has two detection methods: a YOLOv8n-seg model that I fine-tuned on electron microscopy data, and a classical OpenCV Watershed method to compare against.
 
-**[Try the live demo](https://particle-size-analyzer-w9rg3yvspvxzvmgpsdjfex.streamlit.app/)** · [Model weights](https://github.com/rajatdarkzole555-blip/Particle-Size-Analyzer/releases/tag/v1.0-weights)
+**[Try the live demo](https://particle-size-analyzer-w9rg3yvspvxzvmgpsdjfex.streamlit.app/)** · [Model weights](https://github.com/tulzscha-dev/Particle-Size-Analyzer/releases/tag/v1.0-weights)
 
 ![App overview](assets/app_overview.png)
 
@@ -76,7 +76,7 @@ The trained weights (about 7 MB) download automatically the first time you use Y
 You need Python 3.10 or newer.
 
 ```bash
-git clone https://github.com/rajatdarkzole555-blip/Particle-Size-Analyzer.git
+git clone https://github.com/tulzscha-dev/Particle-Size-Analyzer.git
 cd Particle-Size-Analyzer
 
 python -m venv .venv

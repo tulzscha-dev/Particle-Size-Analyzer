@@ -7,7 +7,7 @@ import pandas as pd
 from ultralytics import YOLO
 
 MODEL_URL = (
-    "https://github.com/rajatdarkzole555-blip/Particle-Size-Analyzer/"
+    "https://github.com/tulzscha-dev/Particle-Size-Analyzer/"
     "releases/download/v1.0-weights/particle_yolov8n_seg.pt"
 )
 MODEL_PATH = Path("weights/particle_yolov8n_seg.pt")
